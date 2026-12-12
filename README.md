@@ -1,15 +1,14 @@
 # homi-gate
 
-**CI stays green when an agent run was cut off, a handoff carried null context, or MCP exposed every tool, because no test reads the run's own records.**
+**Did the agent finish, or did it just say “done”?**
 
-[![M8ven](https://m8ven.ai/badge/mcp/homayoun-safarpour/homi-gate?variant=verified)](https://m8ven.ai/mcp/homayoun-safarpour/homi-gate?s=readme)
+In [this two-line run](examples/doppelganger.jsonl), the first record says the agent was cut off. The last says it finished. HOMI Gate checks the whole file and reports the interruption. The same CLI checks handoffs, tool access and traces without calling a model.
+
+[Replay three runs in your browser](https://homayoun-safarpour.github.io/#homi) · [Read the completion tests](tests/test_completion.py) · Homayoun Safarpour
+
+Try the simpler case below. The final record itself shows the interruption.
+
 [![CI](https://github.com/homayoun-safarpour/homi-gate/actions/workflows/ci.yml/badge.svg)](https://github.com/homayoun-safarpour/homi-gate/actions/workflows/ci.yml)
-[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-
-Agent reliability: fail-closed CI checks for truncated agent runs, null handoffs, and open MCP tools.
-
-homi-gate, written by Homayoun Safarpour, is a set of eight command-line checks that read what an AI agent run leaves behind: its final receipt, its handoff, its MCP tool settings and its tool calls. We built it because unit tests check the code of an agent, whereas a run can stop halfway or pass empty context to the next agent while every test passes. Each check applies fixed rules with no model calls and treats a missing field or an unreadable file as a failure. It returns exit 0 on a pass and exit 1 with the reasons, so that a CI job can block the merge.
 
 ```bash
 git clone https://github.com/homayoun-safarpour/homi-gate
@@ -28,7 +27,7 @@ That command exits 1. The same check on `examples/pass.json` prints `PASS check-
 
 ![homi-gate: run receipt is checked by completion check; the result is FAIL with exit 1](docs/readme-flow.svg)
 
-[How it works](#how-it-works) · [Results](#what-each-result-means) · [Limits](#limits) · [Cite](#citation) · Part of [a small open stack for checking AI agents and their judges](https://homayoun-safarpour.github.io)
+[How it works](#how-it-works) · [Exit codes](#what-each-result-means) · [Limits](#limits) · [More projects](https://homayoun-safarpour.github.io/#projects)
 
 ## What each result means
 

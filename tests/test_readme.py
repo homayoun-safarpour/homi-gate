@@ -11,7 +11,7 @@ def test_readme_h1_matches_repo_name():
     assert README.lstrip().startswith("# homi-gate\n")
 
 
-def test_readme_first_screen_matches_top100_craft():
+def test_readme_opens_with_a_reproducible_example():
     pip_at = README.find("pip install")
     later_at = README.find("## The problem")
     assert 0 <= pip_at < later_at
@@ -20,18 +20,16 @@ def test_readme_first_screen_matches_top100_craft():
     head = "\n".join(README.splitlines()[:26])
     assert "# homi-gate" in head
     assert "Homayoun Safarpour" in head
-    badge = (
-        "[![M8ven](https://m8ven.ai/badge/mcp/homayoun-safarpour/homi-gate"
-        "?variant=verified)](https://m8ven.ai/mcp/homayoun-safarpour/homi-gate?s=readme)"
-    )
-    assert badge in head
-    assert "variant=verified" in badge
+    assert "https://homayoun-safarpour.github.io/#homi" in head
+    assert "(examples/doppelganger.jsonl)" in head
+    assert "(tests/test_completion.py)" in head
+    assert (ROOT / "examples" / "doppelganger.jsonl").is_file()
     assert "git clone https://github.com/homayoun-safarpour/homi-gate" in head
     assert "pip install -e" in head
     assert "homi-gate check-completion examples/fail.json" in head
     assert "truncated=true" in head
     assert "completion_bit=false" in head
-    assert "Interview pack" not in head
+    assert "docs/INTERVIEW.md" not in head
     assert "Hire-signal" not in head
     assert "\u2014" not in head
 
