@@ -21,8 +21,8 @@ def test_readme_opens_with_a_reproducible_example():
     assert "# homi-gate" in head
     assert "Homayoun Safarpour" in head
     assert "https://homayoun-safarpour.github.io/#homi" in head
-    assert "(examples/doppelganger.jsonl)" in head
-    assert "(tests/test_completion.py)" in head
+    assert "(https://github.com/homayoun-safarpour/homi-gate/blob/main/examples/doppelganger.jsonl)" in head
+    assert "(https://github.com/homayoun-safarpour/homi-gate/blob/main/tests/test_completion.py)" in head
     assert (ROOT / "examples" / "doppelganger.jsonl").is_file()
     assert "git clone https://github.com/homayoun-safarpour/homi-gate" in head
     assert "pip install -e" in head

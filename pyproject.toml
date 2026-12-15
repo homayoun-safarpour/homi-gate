@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "homi-gate"
-version = "0.1.0"
+version = "0.2.0"
 description = "Fail-closed CI gates for agent/MCP/RAG pipelines: completion, handoff, MCP allowlist, tools, spans, trajectory, prewrite."
 readme = "README.md"
 license = { text = "MIT" }
@@ -22,6 +22,11 @@ dependencies = [
   "jsonschema>=4.26.0",
   "pyyaml>=6.0",
 ]
+
+[project.urls]
+Homepage = "https://github.com/homayoun-safarpour/homi-gate"
+Repository = "https://github.com/homayoun-safarpour/homi-gate"
+Issues = "https://github.com/homayoun-safarpour/homi-gate/issues"
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]

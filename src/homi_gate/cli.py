@@ -45,7 +45,15 @@ def _load_json_or_jsonl(path: Path) -> list[dict[str, Any]]:
     text = path.read_text(encoding="utf-8").strip()
     if not text:
         raise ValueError(f"empty receipt: {path}")
-    if path.suffix.lower() == ".jsonl" or "\n" in text and not text.lstrip().startswith("{"):
+    whole: Any = None
+    is_whole = False
+    if path.suffix.lower() != ".jsonl":
+        try:
+            whole = json.loads(text)
+            is_whole = True
+        except json.JSONDecodeError:
+            is_whole = False
+    if not is_whole and (path.suffix.lower() == ".jsonl" or "\n" in text and not text.lstrip().startswith("{")):
         records: list[dict[str, Any]] = []
         for i, line in enumerate(text.splitlines(), 1):
             line = line.strip()
@@ -61,7 +69,7 @@ def _load_json_or_jsonl(path: Path) -> list[dict[str, Any]]:
         if not records:
             raise ValueError(f"empty JSONL receipt: {path}")
         return records
-    obj = json.loads(text)
+    obj = whole if is_whole else json.loads(text)
     if isinstance(obj, list):
         if not obj:
             raise ValueError(f"empty receipt list: {path}")
