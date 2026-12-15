@@ -2,9 +2,9 @@
 
 **Did the agent finish, or did it just say “done”?**
 
-In [this two-line run](examples/doppelganger.jsonl), the first record says the agent was cut off. The last says it finished. HOMI Gate checks the whole file and reports the interruption. The same CLI checks handoffs, tool access and traces without calling a model.
+In [this two-line run](https://github.com/homayoun-safarpour/homi-gate/blob/main/examples/doppelganger.jsonl), the first record says the agent was cut off. The last says it finished. HOMI Gate checks the whole file and reports the interruption. The same CLI checks handoffs, tool access and traces without calling a model.
 
-[Replay three runs in your browser](https://homayoun-safarpour.github.io/#homi) · [Read the completion tests](tests/test_completion.py) · Homayoun Safarpour
+[Replay three runs in your browser](https://homayoun-safarpour.github.io/#homi) · [Read the completion tests](https://github.com/homayoun-safarpour/homi-gate/blob/main/tests/test_completion.py) · Homayoun Safarpour
 
 Try the simpler case below. The final record itself shows the interruption.
 
@@ -27,7 +27,7 @@ That command exits 1. The same check on `examples/pass.json` prints `PASS check-
 
 To try it without installing anything, [open this repository in a GitHub Codespace](https://codespaces.new/homayoun-safarpour/homi-gate). The Codespace installs the tool before it lets you in, and the same commands run in its terminal. GitHub bills a Codespace to the account that opens it, or to that account's organisation, never to this project.
 
-![homi-gate: run receipt is checked by completion check; the result is FAIL with exit 1](docs/readme-flow.svg)
+![homi-gate: run receipt is checked by completion check; the result is FAIL with exit 1](https://raw.githubusercontent.com/homayoun-safarpour/homi-gate/main/docs/readme-flow.svg)
 
 [How it works](#how-it-works) · [Exit codes](#what-each-result-means) · [Limits](#limits) · [More projects](https://homayoun-safarpour.github.io/#projects)
 
@@ -62,7 +62,7 @@ A run can stop mid-tool with `truncated: true` in its receipt, the next agent ca
 
 ## How it works
 
-Each command reads one JSON, JSON list or JSONL file (the final record is graded) and prints `PASS` or `FAIL` with the reasons.
+`check-completion` reads one JSON, JSON list or JSONL file and grades the final record. `check-mcp-allowlist` reads YAML or JSON, and `check-spans --two-zero` reads two files or a directory. Each command prints `PASS` or `FAIL` with the reasons, except `check-prewrite`, which prints one JSON result.
 
 | Command | Passes when | Fails when |
 |---|---|---|
@@ -93,7 +93,7 @@ FAIL check-handoff: examples/handoff_bad.json
   - pending must be one goal, got list len=3
 ```
 
-It exits 1. This repository's [CI workflow](.github/workflows/ci.yml) runs the tests and then the checks on the pass and fail examples, where each failing case must exit non-zero.
+It exits 1. This repository's [CI workflow](https://github.com/homayoun-safarpour/homi-gate/blob/main/.github/workflows/ci.yml) runs the tests and then the checks on the pass and fail examples, where each failing case must exit 1.
 
 ### Was a promised follow-up kept?
 
@@ -109,7 +109,7 @@ FAIL check-outcome: examples/outcome_late_repair.json
   - reply: MET, but this is no credit for route: the records do not show that the earlier step led to it
 ```
 
-It exits 1. The ticket reached Billing one minute late and a person replied in time: the reply was kept, the handoff was not. In `examples/outcome_bot_only.json` the handoff is in time and only an automation replies, so the reply is `MISSED`. `examples/outcome_met.json` passes. The bundle format is shown by those files; [the tests](tests/test_outcome.py) list every rule. Times need seconds and an offset such as `Z`, and `within_minutes` is a whole number; anything else fails.
+It exits 1. The ticket reached Billing one minute late and a person replied in time: the reply was kept, the handoff was not. In `examples/outcome_bot_only.json` the handoff is in time and only an automation replies, so the reply is `MISSED`. `examples/outcome_met.json` passes. The bundle format is shown by those files; [the tests](https://github.com/homayoun-safarpour/homi-gate/blob/main/tests/test_outcome.py) list every rule. Times need seconds and an offset such as `Z`, and `within_minutes` is a whole number; anything else fails.
 
 | Module | What it does |
 |---|---|
@@ -156,7 +156,7 @@ Use the "Cite this repository" button on GitHub, or:
 @software{safarpour2026homigate,
   author  = {Homayoun Safarpour},
   title   = {homi-gate},
-  version = {0.1.0},
+  version = {0.2.0},
   year    = {2026},
   url     = {https://github.com/homayoun-safarpour/homi-gate}
 }
@@ -166,4 +166,4 @@ Author: Homayoun Safarpour. [LinkedIn](https://www.linkedin.com/in/homayoun-safa
 
 ## License
 
-MIT. See [`LICENSE`](LICENSE).
+MIT. See [`LICENSE`](https://github.com/homayoun-safarpour/homi-gate/blob/main/LICENSE).

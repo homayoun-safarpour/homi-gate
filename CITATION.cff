@@ -9,7 +9,7 @@ authors:
 repository-code: "https://github.com/homayoun-safarpour/homi-gate"
 url: "https://homayoun-safarpour.github.io"
 license: MIT
-version: "0.1.0"
+version: "0.2.0"
 abstract: "Fail-closed CI gates for agent/MCP/RAG pipelines: completion, handoff, MCP allowlist, tools, spans, trajectory, prewrite."
 keywords:
   - "agent-evaluation"
