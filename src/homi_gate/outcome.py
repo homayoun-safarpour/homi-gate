@@ -16,7 +16,8 @@ No model is called and nothing is fetched: the bundle is the only input.
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta
+import re
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -30,18 +31,25 @@ _OBLIGATION_EVENT = {
     "human_reply": "public_reply",
 }
 _ACTORS = ("human", "automation", "unknown")
+# Date, "T", time with seconds, at most microseconds, then "Z" or an hour and minute offset.
+# Anything looser is refused, so a digit that would be dropped can never decide a verdict.
+_TIME = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}:\d{2})")
 
 
 def _time(value: Any, where: str) -> datetime:
     if not isinstance(value, str) or not value.strip():
         raise ValueError(f"{where} must be an ISO 8601 time string")
+    text = value.strip()
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?", text):
+        raise ValueError(f"{where} has no UTC offset: {value!r}")
+    if not _TIME.fullmatch(text):
+        raise ValueError(
+            f"{where} is not an ISO 8601 time with seconds and an offset (at most microseconds): {value!r}"
+        )
     try:
-        parsed = datetime.fromisoformat(value.strip())
+        return datetime.fromisoformat(text)
     except ValueError as exc:
         raise ValueError(f"{where} is not an ISO 8601 time: {value!r}") from exc
-    if parsed.tzinfo is None:
-        raise ValueError(f"{where} has no UTC offset: {value!r}")
-    return parsed
 
 
 def _text(value: Any, where: str) -> str:
@@ -51,7 +59,12 @@ def _text(value: Any, where: str) -> str:
 
 
 def _show(moment: datetime) -> str:
-    return moment.isoformat().replace("+00:00", "Z")
+    return moment.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def _same(a: Any, b: Any) -> bool:
+    """JSON equality: true is not 1, unlike Python's == on dicts."""
+    return json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
 
 
 def _load_events(raw: Any) -> list[dict[str, Any]]:
@@ -64,7 +77,7 @@ def _load_events(raw: Any) -> list[dict[str, Any]]:
             raise ValueError(f"events[{i}] must be an object")
         event_id = _text(item.get("id"), f"events[{i}].id")
         if event_id in seen:
-            if seen[event_id] != item:
+            if not _same(seen[event_id], item):
                 raise ValueError(f"event id {event_id!r} appears twice with different content")
             continue  # an identical duplicate is one event
         seen[event_id] = item
@@ -95,11 +108,11 @@ def _load_obligations(raw: Any) -> list[dict[str, Any]]:
             raise ValueError(f"obligation name {name!r} appears twice")
         names.add(name)
         kind = item.get("kind")
-        if kind not in _OBLIGATION_EVENT:
+        if not isinstance(kind, str) or kind not in _OBLIGATION_EVENT:
             raise ValueError(f"obligations[{i}].kind must be one of {', '.join(sorted(_OBLIGATION_EVENT))}")
         minutes = item.get("within_minutes")
-        if isinstance(minutes, bool) or not isinstance(minutes, (int, float)) or minutes <= 0:
-            raise ValueError(f"obligations[{i}].within_minutes must be a number above 0")
+        if isinstance(minutes, bool) or not isinstance(minutes, int) or minutes <= 0:
+            raise ValueError(f"obligations[{i}].within_minutes must be a whole number above 0")
         target_key = "group" if kind == "group_assigned" else "team"
         obligations.append(
             {
@@ -138,7 +151,10 @@ def judge_outcome(bundle: Any) -> list[dict[str, Any]]:
 
     verdicts = []
     for ob in obligations:
-        deadline = made_at + timedelta(minutes=ob["minutes"])
+        try:
+            deadline = made_at + timedelta(minutes=ob["minutes"])
+        except OverflowError as exc:
+            raise ValueError(f"obligation {ob['name']!r}: within_minutes is too large") from exc
         wanted = _OBLIGATION_EVENT[ob["kind"]]
         target_key = "group" if ob["kind"] == "group_assigned" else "team"
         candidates = [

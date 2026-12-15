@@ -100,6 +100,51 @@ def test_deadline_is_inclusive_and_one_second_later_is_a_miss():
     assert route["verdict"] == MISSED and route["event"] == "e1"
 
 
+def test_duplicate_that_differs_only_in_json_type_fails_closed():
+    bundle = _bundle()
+    bundle["events"][0]["audit"] = True
+    bundle["events"].append(dict(bundle["events"][0], audit=1))
+    with pytest.raises(ValueError, match="appears twice with different content"):
+        judge_outcome(bundle)
+
+
+def test_one_microsecond_after_the_deadline_is_a_miss():
+    bundle = _bundle()
+    bundle["events"] = [{"id": "e1", "at": "2026-12-01T10:05:00.000001Z", "kind": "group_assigned", "group": "Billing"}]
+    route = judge_outcome(bundle)[0]
+    assert route["verdict"] == MISSED and route["event"] == "e1"
+
+
+def test_event_at_the_promise_instant_in_another_zone_counts():
+    bundle = _bundle()
+    bundle["events"] = [{"id": "e1", "at": "2026-12-01T11:00:00+01:00", "kind": "group_assigned", "group": "Billing"}]
+    assert _verdicts(bundle)["route"] == MET
+
+
+def test_deadline_is_shown_in_utc_whatever_the_offset_of_the_promise():
+    bundle = _bundle()
+    bundle["promise"]["made_at"] = "2026-12-01T11:00:00+01:00"
+    assert [v["deadline"] for v in judge_outcome(bundle)] == ["2026-12-01T10:05:00Z", "2026-12-02T10:00:00Z"]
+    assert _verdicts(bundle) == {"route": MET, "reply": MET}
+
+
+def test_replies_before_the_promise_never_count_or_cast_doubt():
+    bundle = _bundle()
+    route = bundle["events"][0]
+    early_human = {"id": "h0", "at": "2026-12-01T09:50:00Z", "kind": "public_reply", "team": "Billing", "actor": "human"}
+    inside_unknown = {"id": "u1", "at": "2026-12-01T12:00:00Z", "kind": "public_reply", "team": "Billing", "actor": "unknown"}
+    bundle["events"] = [route, early_human, inside_unknown]
+    reply = judge_outcome(bundle)[1]
+    assert reply["verdict"] == UNKNOWN and reply["event"] == "u1"
+
+    early_unknown = dict(inside_unknown, id="u0", at="2026-12-01T09:50:00Z")
+    late_human = dict(early_human, id="h9", at="2026-12-02T10:00:01Z")
+    bundle["events"] = [route, early_unknown, late_human]
+    bundle["coverage"]["complete_until"] = "2026-12-03T10:00:00Z"
+    reply = judge_outcome(bundle)[1]
+    assert reply["verdict"] == MISSED and reply["event"] == "h9"
+
+
 def test_other_time_zone_is_compared_as_the_same_instant():
     bundle = _bundle()
     bundle["events"] = [{"id": "e1", "at": "2026-12-01T11:04:00+01:00", "kind": "group_assigned", "group": "Billing"}]
@@ -145,6 +190,16 @@ def test_a_human_reply_in_time_wins_over_an_unknown_one():
     [
         (lambda b: b["promise"].update(made_at="2026-12-01T10:00:00"), "no UTC offset"),
         (lambda b: b["promise"].update(made_at="yesterday"), "not an ISO 8601 time"),
+        (lambda b: b["promise"].update(made_at="2026-12-01T10:00Z"), "not an ISO 8601 time"),
+        (lambda b: b["promise"].update(made_at="2026-12-01T10:00:00+00:00:30"), "not an ISO 8601 time"),
+        (lambda b: b["events"][0].update(at="2026-12-01!10:02:00Z"), "not an ISO 8601 time"),
+        (lambda b: b["events"][0].update(at="2026-12-01T10:05:00.0000001Z"), "at most microseconds"),
+        (lambda b: b["events"][0].update(at="2026-13-01T10:02:00Z"), "not an ISO 8601 time"),
+        (lambda b: b["promise"]["obligations"][0].update(within_minutes=5.5), "whole number above 0"),
+        (lambda b: b["promise"]["obligations"][0].update(within_minutes=5.000000005), "whole number above 0"),
+        (lambda b: b["promise"]["obligations"][0].update(within_minutes=10000000000), "too large"),
+        (lambda b: b["promise"]["obligations"][0].update(kind=[]), "kind must be one of"),
+        (lambda b: b["promise"]["obligations"][0].update(kind=None), "kind must be one of"),
         (lambda b: b["promise"].update(obligations=[]), "non-empty list"),
         (lambda b: b["promise"]["obligations"][0].update(within_minutes=0), "above 0"),
         (lambda b: b["promise"]["obligations"][0].update(within_minutes=True), "above 0"),

@@ -107,7 +107,7 @@ FAIL check-outcome: examples/outcome_late_repair.json
   - reply: MET, but this is no credit for route: the records do not show that the earlier step led to it
 ```
 
-It exits 1. The ticket reached Billing one minute late and a person replied in time: the reply was kept, the handoff was not. In `examples/outcome_bot_only.json` the handoff is in time and only an automation replies, so the reply is `MISSED`. `examples/outcome_met.json` passes. The bundle format is shown by those files; [the tests](tests/test_outcome.py) list every rule.
+It exits 1. The ticket reached Billing one minute late and a person replied in time: the reply was kept, the handoff was not. In `examples/outcome_bot_only.json` the handoff is in time and only an automation replies, so the reply is `MISSED`. `examples/outcome_met.json` passes. The bundle format is shown by those files; [the tests](tests/test_outcome.py) list every rule. Times need seconds and an offset such as `Z`, and `within_minutes` is a whole number; anything else fails.
 
 | Module | What it does |
 |---|---|
