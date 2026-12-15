@@ -48,6 +48,7 @@ A `PASS` shows that the record has the shape the check requires. It does not sho
 | You want CI to fail when an agent's receipt shows a truncated run or a done claim without proof | Yes |
 | You want to stop a handoff with null context, or an MCP config with no allowlist | Yes |
 | You want declared rules to block a write before the tool runs | Yes, with `check-prewrite` or `run_guarded` |
+| You want CI to fail when a promised handoff or human reply is not in the receiving system's records | Yes, with `check-outcome` |
 | You want a language-model judge to grade an answer | No. Use [Promptfoo](https://www.promptfoo.dev/docs/integrations/ci-cd/) or [DeepEval](https://deepeval.com/docs/metrics-tool-correctness) |
 | You want to compare a run's score with an approved baseline | No. Use [trace-gate](https://github.com/homayoun-safarpour/trace-gate) |
 
@@ -72,6 +73,7 @@ Each command reads one JSON, JSON list or JSONL file (the final record is graded
 | `check-trajectory --mode` | `strict`: the expected calls in order. `subset`: no extra call. `superset`: no missing call | an extra, missing or reordered call for that mode, or a judge score with no trajectory |
 | `check-prewrite` | a rule covers the proposed call and its `deny_if` (`eq`, `ne`, `unchanged`, `forbidden`) does not fire; a rule with `read_only: true` may cover a call without `deny_if` | no rules or an empty list, no covering rule (a `write: false` field in the proposal does not skip this), an unsupported condition, or a missing `state.` or `args.` path |
 | `check-tool-result` | an MCP `CallToolResult` without `isError: true`, whose `structuredContent` is valid when an `outputSchema` is declared | `isError: true`, a non-boolean `isError`, or missing or invalid `structuredContent` |
+| `check-outcome` | every promised follow-up has a matching event between the promise and its deadline (`MET`) | a follow-up is `MISSED` (no matching event and the records are complete to the deadline) or `UNKNOWN` (the records end early, or a reply has an unknown actor) |
 
 A score or judge field in a trajectory or prewrite record is ignored, so a judge cannot turn a failing record into a pass. The three trajectory modes follow [LangChain AgentEvals](https://docs.langchain.com/oss/python/langchain/test/evals).
 
@@ -91,9 +93,26 @@ FAIL check-handoff: examples/handoff_bad.json
 
 It exits 1. This repository's [CI workflow](.github/workflows/ci.yml) runs the tests and then the checks on the pass and fail examples, where each failing case must exit non-zero.
 
+### Was a promised follow-up kept?
+
+An agent can tell a customer that the ticket is with Billing and that a person will reply within a day. `check-outcome` reads a bundle that you export from the system that received the ticket: the promise, the ticket events, and how far the records are complete. Each promised step gets its own verdict.
+
+```bash
+homi-gate check-outcome examples/outcome_late_repair.json
+```
+
+```text
+FAIL check-outcome: examples/outcome_late_repair.json
+  - route: MISSED by 2026-12-01T10:05:00Z (no assignment to 'Billing' by the deadline; recovered late by event e2 at 2026-12-01T10:06:00Z)
+  - reply: MET, but this is no credit for route: the records do not show that the earlier step led to it
+```
+
+It exits 1. The ticket reached Billing one minute late and a person replied in time: the reply was kept, the handoff was not. In `examples/outcome_bot_only.json` the handoff is in time and only an automation replies, so the reply is `MISSED`. `examples/outcome_met.json` passes. The bundle format is shown by those files; [the tests](tests/test_outcome.py) list every rule.
+
 | Module | What it does |
 |---|---|
-| `homi_gate.cli` | The eight checks and the `homi-gate` command line |
+| `homi_gate.cli` | The checks and the `homi-gate` command line |
+| `homi_gate.outcome` | `judge_outcome(bundle)` returns one verdict per promised follow-up; `check-outcome` prints them |
 | `homi_gate.guard` | `run_guarded(payload, tools)` calls a tool only after the prewrite rules allow it, and raises `Denied` otherwise |
 
 ## Limits
@@ -105,6 +124,7 @@ It exits 1. This repository's [CI workflow](.github/workflows/ci.yml) runs the t
 - `check-prewrite` and `run_guarded` trust the rules in the payload, so the rules must come from you and not from the agent whose call is checked.
 - `check-handoff` accepts an empty list for `proved` (nothing proved yet) and for `forbidden` (nothing forbidden).
 - It needs Python 3.11 or later, with `jsonschema` and `PyYAML`. On Windows the printed paths use backslashes.
+- `check-outcome` trusts the bundle. It connects to no ticket system, so the events must be exported by you from the receiving system and not written by the agent whose promise is checked. It knows two kinds of follow-up (an assignment to a group, a reply by a person from a team), it does not read the text of a reply, and it has been run on synthetic examples only.
 - The examples are synthetic and hold no secrets.
 
 ## Use it in CI

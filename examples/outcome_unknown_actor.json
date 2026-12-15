@@ -1,0 +1,39 @@
+{
+  "promise": {
+    "id": "P-4412-1",
+    "ticket": "4412",
+    "made_at": "2026-12-01T10:00:00Z",
+    "obligations": [
+      {
+        "name": "route",
+        "kind": "group_assigned",
+        "group": "Billing",
+        "within_minutes": 5
+      },
+      {
+        "name": "reply",
+        "kind": "human_reply",
+        "team": "Billing",
+        "within_minutes": 1440
+      }
+    ]
+  },
+  "coverage": {
+    "complete_until": "2026-12-02T10:00:00Z"
+  },
+  "events": [
+    {
+      "id": "e1",
+      "at": "2026-12-01T10:02:00Z",
+      "kind": "group_assigned",
+      "group": "Billing"
+    },
+    {
+      "id": "e2",
+      "at": "2026-12-01T11:00:00Z",
+      "kind": "public_reply",
+      "team": "Billing",
+      "actor": "unknown"
+    }
+  ]
+}
