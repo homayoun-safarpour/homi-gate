@@ -7,6 +7,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 from typing import Any
+from homi_gate.outcome import check_outcome
 
 try:
     import yaml
@@ -1330,7 +1331,7 @@ def _run_check(name: str, path: Path, checker) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="homi-gate",
-        description="Fail-closed CI gates: completion bit, handoff, MCP allowlist, tool correctness, spans (A2E), trajectory, prewrite.",
+        description="Fail-closed CI gates: completion bit, handoff, MCP allowlist, tool correctness, spans (A2E), trajectory, prewrite, outcome.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -1417,6 +1418,13 @@ def main(argv: list[str] | None = None) -> int:
         help="Optional Tool JSON with outputSchema (MCP 2025-06-18); validates structuredContent",
     )
 
+    p_out = sub.add_parser(
+        "check-outcome",
+        help="Fail unless every promised follow-up is MET in the exported ticket events. "
+        "MISSED and UNKNOWN both fail. No LLM.",
+    )
+    p_out.add_argument("path", type=Path, help="JSON bundle: promise, coverage, events")
+
     args = parser.parse_args(argv)
     if args.command == "check-completion":
         return _run_check("check-completion", args.path, check_completion)
@@ -1444,6 +1452,8 @@ def main(argv: list[str] | None = None) -> int:
         )
     if args.command == "check-prewrite":
         return _run_prewrite(args.path)
+    if args.command == "check-outcome":
+        return _run_check("check-outcome", args.path, check_outcome)
     if args.command == "check-spans":
         if args.two_zero:
             if not args.paths:
