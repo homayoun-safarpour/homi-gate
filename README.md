@@ -25,6 +25,8 @@ FAIL check-completion: examples/fail.json
 
 That command exits 1. The same check on `examples/pass.json` prints `PASS check-completion: examples/pass.json` and exits 0.
 
+To try it without installing anything, [open this repository in a GitHub Codespace](https://codespaces.new/homayoun-safarpour/homi-gate). The Codespace installs the tool before it lets you in, and the same commands run in its terminal. GitHub bills a Codespace to the account that opens it, or to that account's organisation, never to this project.
+
 ![homi-gate: run receipt is checked by completion check; the result is FAIL with exit 1](docs/readme-flow.svg)
 
 [How it works](#how-it-works) · [Exit codes](#what-each-result-means) · [Limits](#limits) · [More projects](https://homayoun-safarpour.github.io/#projects)
