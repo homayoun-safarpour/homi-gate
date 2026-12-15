@@ -1,5 +1,6 @@
 {
   "name": "homi-gate",
   "image": "mcr.microsoft.com/devcontainers/python:1-3.12-bookworm",
-  "postCreateCommand": "pip install -e '.[dev]'"
+  "postCreateCommand": "pip install -e '.[dev]'",
+  "waitFor": "postCreateCommand"
 }
