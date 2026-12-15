@@ -54,7 +54,7 @@ A `PASS` shows that the record has the shape the check requires. It does not sho
 | You want a language-model judge to grade an answer | No. Use [Promptfoo](https://www.promptfoo.dev/docs/integrations/ci-cd/) or [DeepEval](https://deepeval.com/docs/metrics-tool-correctness) |
 | You want to compare a run's score with an approved baseline | No. Use [trace-gate](https://github.com/homayoun-safarpour/trace-gate) |
 
-`pip install git+https://github.com/homayoun-safarpour/homi-gate` is the other way to install it.
+The package is on PyPI: `python -m pip install homi-gate` installs the command without a clone. The example files used on this page are in the repository, which is why the steps above clone it.
 
 ## The problem
 

@@ -43,3 +43,8 @@ def test_publish_workflow_names_this_project():
     assert "url: https://pypi.org/p/homi-gate\n" in text
     assert "types: [published]" in text
     assert "workflow_dispatch" not in text
+
+
+def test_readme_gives_the_pypi_install_line():
+    text = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "`python -m pip install homi-gate`" in text
